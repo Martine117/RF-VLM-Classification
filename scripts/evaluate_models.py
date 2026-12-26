@@ -82,7 +82,7 @@ def save_examples(data, folder, title):
         ncols = min(3, max(1, len(subset)))
         nrows = 1 if len(subset) <= 3 else 2
         fig = Figure(figsize=(max(5, ncols*2.8), 3*nrows+.4), layout="constrained")
-        fig.suptitle(f"{title}  /  {kind}  /  showing {min(6, len(subset))} of {len(subset)}")
+        fig.suptitle(f"{title}\n{kind.capitalize()}  /  showing {min(6, len(subset))} of {len(subset)}")
         axes = fig.subplots(nrows, ncols, squeeze=False).flatten()
         for ax in axes:
             ax.set_axis_off()
