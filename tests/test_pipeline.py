@@ -93,6 +93,33 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(sum(ev.scores(data)[0].values()), 0)
         self.assertEqual(ev.matrix(data)["INVALID"].sum(), 45)
 
+    def test_gallery_prioritizes_different_outcomes(self):
+        rows = pd.DataFrame({"label": ["BPSK"]*7 + ["QPSK", "16-QAM"],
+                             "prediction": ["QPSK"]*7 + ["INVALID", "BPSK"]})
+        self.assertEqual(ev.representatives(rows.iloc[::-1]).index.tolist(), [0, 7, 8, 1, 2, 3])
+        self.assertTrue(ev.representatives(rows.iloc[:0]).empty)
+
+    def test_paired_review_by_id(self):
+        truth = ev.ground_truth(demo=True)
+        frames = {name: ev.align(truth, gen.ROOT / f"tests/fixtures/synthetic_{name}.csv")
+                  for name in ev.MODELS}
+        # Introduce one regression to exercise all four paired outcomes.
+        frames["finetuned"].loc["sample_006", ["prediction", "correct"]] = ["QPSK", False]
+        comparison = pd.DataFrame.from_dict(
+            {name: dict(ev.scores(data)[0], invalid=sum(data.prediction == "INVALID"))
+             for name, data in frames.items()}, orient="index")
+        ev.save_review(frames, comparison, self.folder, demo=True)
+        pairs = pd.read_csv(self.folder / "paired.csv", index_col="sample_id")
+        self.assertEqual(pairs.outcome.value_counts().to_dict(),
+                         {"both correct": 4, "regressed": 1, "corrected": 3, "both wrong": 1})
+        self.assertEqual(pairs.loc["sample_010", "baseline_reason"], "invalid response")
+        self.assertEqual(pairs.loc["sample_006", "outcome"], "regressed")
+        review = (self.folder / "evaluation.md").read_text(encoding="utf-8")
+        self.assertIn("Synthetic fixture only", review)
+        self.assertIn("Wrong class choices total 3. Invalid outputs or label mismatches total 1.", review)
+        self.assertIn("QPSK predicted as 16-QAM on 1 of 3", review)
+        self.assertIn(gen.PROMPT, review)
+
     def test_full_pipeline_on_temporary_synthetic_inputs(self):
         out = self.folder / "synthetic_only"
         paths = {"baseline": self.write(self.rows[::-1], "a.csv"),
@@ -109,6 +136,8 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(pd.read_csv(out/"by_snr.csv").n.tolist(), [9]*10)
         self.assertEqual(pd.read_csv(out/"finetuned/incorrect.csv").sample_id.tolist(), [self.rows[0][0]])
         self.assertTrue(pd.read_csv(out/"baseline/incorrect.csv").empty)
+        self.assertIn("No incorrect examples", (out/"evaluation.md").read_text(encoding="utf-8"))
+        self.assertEqual(len(pd.read_csv(out/"paired.csv")), 45)
         self.assertEqual(len(list(out.rglob("*.png"))), 8)
         for p in out.rglob("*.png"):
             with Image.open(p) as im:

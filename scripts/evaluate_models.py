@@ -11,7 +11,7 @@ import pandas as pd
 from PIL import Image
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
-from generate_dataset import ROOT, POINTS
+from generate_dataset import ROOT, POINTS, PROMPT
 from validate_dataset import read_metadata
 
 LABELS = list(POINTS)
@@ -75,6 +75,13 @@ def matrix(data):
     return pd.DataFrame(counts, index=pd.Index(LABELS, name="true_label"), columns=COLUMNS)
 
 
+def representatives(subset):
+    """Cycle through distinct true/predicted pairs before repeating a pair."""
+    ordered = subset.sort_index()
+    rank = ordered.groupby(["label", "prediction"]).cumcount()
+    return ordered.loc[rank.sort_values(kind="stable").index[:6]]
+
+
 def save_examples(data, folder, title):
     for correct, kind in [(True, "correct"), (False, "incorrect")]:
         subset = data[data.correct == correct]
@@ -88,7 +95,7 @@ def save_examples(data, folder, title):
             ax.set_axis_off()
         if subset.empty:
             fig.text(.5, .5, "No examples in this category", ha="center")
-        for ax, (sid, row) in zip(axes, subset.head(6).iterrows()):
+        for ax, (sid, row) in zip(axes, representatives(subset).iterrows()):
             with Image.open(ROOT / row.image_path) as image:
                 ax.imshow(image)
             ax.set_title(f"{sid}   {row.snr_db} dB\nTrue {row.label}   Pred {row.prediction}", fontsize=10)
@@ -121,6 +128,54 @@ def save_model(data, folder, title):
     return metrics
 
 
+def save_review(frames, comparison, out, demo):
+    """Use observed counts for the report. Model explanations cannot establish causes."""
+    base, tuned = (frames[m] for m in MODELS)
+    paired = base[["image_path", "label", "snr_db"]].copy()
+    for model, frame in frames.items():
+        paired[model] = frame.prediction
+        paired[model + "_reason"] = frame.reason
+    paired["outcome"] = np.select(
+        [base.correct & tuned.correct, ~base.correct & tuned.correct, base.correct & ~tuned.correct],
+        ["both correct", "corrected", "regressed"], default="both wrong")
+    paired.to_csv(out / "paired.csv")
+    counts = paired.outcome.value_counts()
+    lines = [
+        "# Synthetic fixture only - no model results" if demo else "# Held-out RF classification",
+        "", f"Both files cover the same {len(paired)} IDs. See [paired predictions](paired.csv).",
+        "", "The agreed instruction is", "", f"> {PROMPT}", "",
+        "| Model | Accuracy | Macro F1 | Invalid |", "|---|---:|---:|---:|",
+    ]
+    for name, row in comparison.iterrows():
+        lines.append(f"| {name} | {row.accuracy:.4f} | {row.macro_f1:.4f} | {int(row.invalid)} |")
+    lines.extend(["", f"Both versions were correct on {counts.get('both correct', 0)} cases "
+                  f"and wrong on {counts.get('both wrong', 0)}. The second version corrected "
+                  f"{counts.get('corrected', 0)} errors and introduced {counts.get('regressed', 0)}.",
+                  "", "Invalid answers count as errors. Macro F1 averages the three class F1 scores. "
+                  "Undefined scores contribute zero. Galleries sample distinct true/predicted pairs."])
+    for name, data in frames.items():
+        wrong = data[~data.correct & (data.prediction != "INVALID")]
+        heading = "Pretrained baseline" if name == "baseline" else "Fine-tuned model"
+        lines.extend(["", f"## {heading}", "",
+                      f"Wrong class choices total {len(wrong)}. Invalid outputs or label mismatches "
+                      f"total {sum(data.prediction == 'INVALID')}.", ""])
+        for (actual, predicted), group in wrong.groupby(["label", "prediction"]):
+            lines.append(f"- {actual} predicted as {predicted} on {len(group)} of "
+                         f"{sum(data.label == actual)} true {actual} cases, including "
+                         f"{group.index[0]} at {group.snr_db.iloc[0]} dB.")
+        lines.extend(["", f"![Confusion matrix for {name}]({name}/confusion_matrix.png)"])
+        for value, kind in [(True, "correct"), (False, "incorrect")]:
+            if (data.correct == value).any():
+                lines.extend(["", f"![{kind.title()} examples for {name}]({name}/{kind}.png)"])
+            else:
+                lines.extend(["", f"No {kind} examples in this run."])
+    lines.extend(["", "## Interpretation", "",
+                  "Review the plotted geometry and raw responses before interpreting errors. "
+                  "Generated explanations are unverified model text. The small synthetic dataset "
+                  "uses synchronized symbols and Gaussian noise. It cannot establish field performance."])
+    (out / "evaluation.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def compare(frames, out, demo):
     prefix = "SYNTHETIC FIXTURE  /  " if demo else "Held-out test  /  "
     rows, snr = [], []
@@ -133,6 +188,7 @@ def compare(frames, out, demo):
     by_snr = pd.DataFrame(snr)
     comparison.to_csv(out / "comparison.csv")
     by_snr.to_csv(out / "by_snr.csv", index=False)
+    save_review(frames, comparison, out, demo)
     fig = Figure(figsize=(8, 4), layout="constrained")
     ax = fig.subplots()
     comparison[list(metrics)].T.plot.bar(ax=ax, color=COLORS, rot=0, width=.76)
