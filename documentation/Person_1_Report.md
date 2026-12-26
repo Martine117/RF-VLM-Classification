@@ -33,9 +33,11 @@ Pooled empirical SNRs were 6.00, 9.02, 12.07, 14.96 and 18.03 dB, respectively. 
 
 ## Evaluation methodology
 
-The pretrained zero-shot model and the validation-selected fine-tuned model will receive the same 45 held-out images and fixed instruction under matched inference settings. The evaluator matches predictions to metadata by sample ID and rejects missing, duplicate or unexpected IDs. A response must equal one allowed class after trimming surrounding whitespace and ignoring case, and agree with the submitted label. Other responses count as errors in an additional confusion-matrix column.
+Before fine-tuning, we will save the pretrained VLM’s zero-shot responses and keep them sealed during model selection. The same VLM with its validation-selected adapter will receive the identical 45 test images, preprocessing and decoding settings. Both runs use the fixed prompt “Which modulation is shown in this IQ constellation? Reply with exactly one label: BPSK, QPSK, or 16-QAM.”
 
-We will report accuracy and the unweighted means of precision, recall and F1 across the three true classes. Undefined ratios are set to zero. Class-specific scores, paired predictions, confusion matrices and selected examples will distinguish visual confusions from invalid text outputs. SNR-specific accuracy is descriptive because each level contains only nine test images.
+The evaluator joins saved responses to metadata by ID and rejects missing, repeated or unexpected IDs. We require one allowed label matching the submitted prediction after trimming whitespace and ignoring case. Other outputs count as errors in a separate matrix column. We report accuracy and macro precision, recall and F1 over the three classes, with undefined ratios set to zero.
+
+We will compare paired outcomes and examine correct and incorrect examples from distinct matrix cells. We distinguish wrong class choices from invalid text and check visible patterns against the plots. Generated explanations cannot verify a technical cause. SNR comparisons are descriptive with nine test images per level.
 
 ## Limitations
 
@@ -43,4 +45,4 @@ The simulation assumes synchronized symbol-rate samples and additive white Gauss
 
 ## Evaluation status
 
-Pending both prediction files. The synthetic software fixtures provide no evidence of model performance.
+Pending both prediction files. Final results must include both models’ scores, confusion matrices, representative examples and an analysis of observed errors.

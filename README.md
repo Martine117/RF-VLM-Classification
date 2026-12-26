@@ -7,6 +7,8 @@ Use [the Colab handoff](documentation/Person_2_Colab.md) for ready-to-run loadin
 
 The experiment compares a pretrained VLM with its fine-tuned version on the same IQ constellation task. Person 1 supplies the frozen data and evaluation pipeline. Person 2 handles inference and training. Person 3 integrates the model with the app. **Real model results are pending.**
 
+The [rubric checklist and audit](documentation/Verification.md) separate completed preparation from the evidence still needed for submission. The professor's brief allows approximately 300–500 examples. The team chose 300 and a 70/15/15 split.
+
 ### Data contract
 
 | Modulation | Train | Validation | Test | Total |
@@ -54,6 +56,10 @@ Until the branch is published, use the separate Person 2 ZIP. After publication,
 
 > Which modulation is shown in this IQ constellation? Reply with exactly one label: BPSK, QPSK, or 16-QAM.
 
+Freeze the prompt and inference settings before the zero-shot pass. Save those responses before adapting the same model. Keep them sealed through training and validation. Run the second test pass only with the final adapter. Ask Person 2 for both files and the [run details](documentation/Person_2_Colab.md) to verify the comparison.
+
+For the main demonstration, give Person 3 [this unannotated training PNG](dataset/train/sample_029.png). Use the working app to upload it, run the fine-tuned model and show its actual response, including any explanation. Never substitute a known answer or pass the annotated sheet to the model. The demo is separate from the held-out results.
+
 ### Receive and score predictions
 
 Use two copies of [the blank template](predictions/prediction_template.csv). Save UTF-8 CSV with this exact header and one row per test ID. Example syntax below uses fictional IDs.
@@ -77,10 +83,12 @@ python scripts/validate_dataset.py
 python scripts/evaluate_models.py --baseline predictions/baseline.csv --finetuned predictions/finetuned.csv --run final_01
 ```
 
-Use a new run name for every attempt. In `results/runs/final_01/` read `comparison.csv` and `by_snr.csv` and their PNG charts. Each model folder contains a text classification report, per-class CSV, confusion matrix CSV and PNG, all responses and reasons in JSONL, complete correct/incorrect CSV lists and galleries of up to six examples each. Compare errors by ID before interpreting improvements. A single test decision changes accuracy by 2.22 percentage points and a single SNR decision by 11.11 points. Treat small differences cautiously.
+Use a new run name for every attempt. Start with `results/runs/final_01/evaluation.md` for accuracy, macro F1, both confusion matrices, paired changes, class confusions and example galleries. `paired.csv` matches the two decisions by ID. Review `comparison.csv` and `by_snr.csv` and their charts. Each model folder contains a classification report, per-class CSV, matrix CSV and PNG, raw responses and reasons in JSONL, and complete correct/incorrect lists. The galleries show up to six examples per outcome, prioritizing different true/predicted pairs.
+
+Before updating the report, check a few correct and incorrect examples against the plots and raw responses. Discuss observed errors, invalid text, limitations and any regressions. If a category is empty, say so. Generated explanations are unverified model output. One test decision changes accuracy by 2.22 percentage points and a single SNR decision by 11.11 points.
 
 Local prediction files, runs, environments and distribution ZIPs are excluded from Git. Review any real outputs before sharing them. See the [editable report](documentation/Person_1_Report.md) and [report PDF](documentation/Person_1_Report.pdf).
 
 ### Rebuild the ZIP packages
 
-Run `python scripts/package_delivery.py` to validate the data and create both ZIPs under `dist/`. If those archives already exist, use `--output dist/rebuilt` with a new folder. The packager uses an explicit file list and checks every archived file against its source. Only the full project includes the evaluation pipeline, synthetic fixtures and report.
+Run `python scripts/package_delivery.py` to validate the data and create both ZIPs under `dist/`. If those archives already exist, use `--output dist/rebuilt` with a new folder. The packager uses an explicit file list and checks every archived file against its source. Only the full project includes the evaluation pipeline, synthetic fixtures and report. For the final group submission, separately include the reviewed real predictions and run outputs along with the updated report. The packager intentionally excludes local runs.
