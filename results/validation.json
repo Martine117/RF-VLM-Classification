@@ -1,0 +1,70 @@
+{
+  "status": "PASS",
+  "seed": 20261226,
+  "numpy": "2.3.2",
+  "matplotlib": "3.11.2",
+  "images": 300,
+  "classes": {
+    "QPSK": 100,
+    "BPSK": 100,
+    "16-QAM": 100
+  },
+  "splits": {
+    "validation": 45,
+    "train": 210,
+    "test": 45
+  },
+  "per_class_per_snr": {
+    "train": 14,
+    "validation": 3,
+    "test": 3
+  },
+  "noise_by_snr": {
+    "6": {
+      "images": 60,
+      "measured_db": 5.9952,
+      "noise_power": 0.251623,
+      "iq_correlation": 0.00939
+    },
+    "9": {
+      "images": 60,
+      "measured_db": 9.0208,
+      "noise_power": 0.124965,
+      "iq_correlation": 0.00103
+    },
+    "12": {
+      "images": 60,
+      "measured_db": 12.0728,
+      "noise_power": 0.062179,
+      "iq_correlation": 0.01017
+    },
+    "15": {
+      "images": 60,
+      "measured_db": 14.9628,
+      "noise_power": 0.03189,
+      "iq_correlation": 0.00241
+    },
+    "18": {
+      "images": 60,
+      "measured_db": 18.0259,
+      "noise_power": 0.015742,
+      "iq_correlation": 0.00706
+    }
+  },
+  "points_outside_axes": 0,
+  "format": "384x384 RGB PNG",
+  "unique_files": 300,
+  "unique_pixels": 300,
+  "unique_signal_ids": 300,
+  "unique_clean_sequences": 300,
+  "pixel_replays": 300,
+  "sorted_rgb_sha256": "72cf4d528a3a6f88f38fee3746ecea1adae3dd691cc2fa6fa4df28ebd1582e57",
+  "checks": [
+    "constellation coordinates and unit power",
+    "exact paths and assignments",
+    "manifest fields and fixed prompt",
+    "blank test template",
+    "no PNG metadata",
+    "AWGN mean, variance, IQ and lag-one correlations, measured SNR"
+  ]
+}

@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Person 1 local builds, private model outputs and evaluation runs
+/.work/
+/predictions/*.csv
+!/predictions/prediction_template.csv
+/results/runs/
+/results/demo/
