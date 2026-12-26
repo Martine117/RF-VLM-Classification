@@ -1,0 +1,8 @@
+# Keep PDF byte offsets and generated text files stable across operating systems.
+/documentation/Person_1*.pdf binary
+/dataset/**/*.png binary
+/examples/constellations.png binary
+/metadata/metadata.csv text eol=lf
+/metadata/dataset_manifest.jsonl text eol=lf
+/predictions/prediction_template.csv text eol=lf
+/results/validation.json text eol=lf

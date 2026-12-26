@@ -1,2 +1,86 @@
 # RF-VLM-Classification
 RF Signal Classification with a Fine-Tuned Vision-Language Model — NLP and LLMs course project.
+
+## Person 1 • Dataset and evaluation
+
+Use [the Colab handoff](documentation/Person_2_Colab.md) for ready-to-run loading and prediction export cells. The images are already generated. Open the [class and noise comparison](examples/constellations.png) for a visual introduction. The annotated sheet uses training images only and is outside the dataset.
+
+The experiment compares a pretrained VLM with its fine-tuned version on the same IQ constellation task. Person 1 supplies the frozen data and evaluation pipeline. Person 2 handles inference and training. Person 3 integrates the model with the app. **Real model results are pending.**
+
+### Data contract
+
+| Modulation | Train | Validation | Test | Total |
+|---|---:|---:|---:|---:|
+| BPSK | 70 | 15 | 15 | 100 |
+| QPSK | 70 | 15 | 15 | 100 |
+| 16-QAM | 70 | 15 | 15 | 100 |
+| **Total** | **210** | **45** | **45** | **300** |
+
+- `dataset/{train,validation,test}/sample_NNN.png` contains 384 × 384 RGB images. Use only the listed paths. Keep the frozen splits.
+- `metadata/metadata.csv` is the scoring key. `sample_id` joins predictions, `image_path` is relative to this root, `label` is the true class, `split` fixes usage, `signal_id` identifies the original sequence and `snr_db` is the nominal symbol SNR.
+- `metadata/dataset_manifest.jsonl` has one JSON object per image with ID, path, split, instruction and **training-only** target. Send just the RGB image and the fixed instruction to the VLM. Put the training target in the assistant turn. IDs and paths stay in the loader. Keep label and SNR lookup outside inference.
+- `scripts/` holds the generator, validator and paired evaluator. `tests/fixtures/` contains artificial answers on nine training IDs. `examples/` and `documentation/` are for people. `predictions/` contains the blank template. `results/` holds validation and separate evaluation runs.
+
+Each image draws 256 equiprobable symbols with replacement, enough for 16 observations per 16-QAM point on average. BPSK uses ±1, QPSK uses both components ±1/√2, and 16-QAM uses both components from {±1, ±3}/√10. Expected energy is one in each case. Independent complex AWGN uses variance `10**(-snr_db/10)/2` per real component. The 6, 9, 12, 15 and 18 dB settings approximately halve noise power at each step. Each class and SNR pair contributes 14/3/3 images. This controls for class and noise differences across splits.
+
+Seed `20261226` shuffles assignments before naming and derives separate symbol and noise streams by source index. Each original sequence yields one image. The common plot uses limits ±2.5, no axes or text and identical blue dots on white. Keep the full square image when resizing. Synthetic IQ at synchronized symbol times omits hardware impairments, fading, time order and unseen classes. Results will describe this simulation only.
+
+### Install and check
+
+From this project root use Python 3.13 (tested on 3.13.7) and a separate virtual environment. In PowerShell run the following. On Linux or macOS activate with `source .venv/bin/activate`.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts/validate_dataset.py
+python -m unittest discover -s tests -v
+```
+
+If activation is restricted, run `.\.venv\Scripts\python.exe` in place of `python` after creating the environment. Validation reads all PNGs and rewrites [the audit](results/validation.json) and training sheet. Tests cover reproduction, noise scaling, scoring arithmetic, coverage and invalid responses. For independent regeneration use a new directory each time.
+
+```text
+python scripts/generate_dataset.py --root .work/rebuilt
+python scripts/validate_dataset.py --root .work/rebuilt
+```
+
+The generator refuses to overwrite existing images or tables. Without `--root` it builds in the project root when those outputs are absent. Compare `sorted_rgb_sha256` with the shipped audit. Use the pinned plotting stack for pixel replay because renderer differences can change edge pixels. The [verification notes](documentation/Verification.md) record measured checks.
+
+### Access and Colab
+
+Open [the starter notebook](documentation/Person_2_Colab.ipynb) in Colab and upload the dataset ZIP into its Files panel. The notebook includes loading and export helpers only.
+
+Until the branch is published, use the separate Person 2 ZIP. After publication, use the branch selector on GitHub or clone `dataset-evaluation` as described in the [Colab instructions](documentation/Person_2_Colab.md). Do not create a new random split. Select checkpoints on validation only. Use identical processing, decoding and this fixed prompt for both test passes.
+
+> Which modulation is shown in this IQ constellation? Reply with exactly one label: BPSK, QPSK, or 16-QAM.
+
+### Receive and score predictions
+
+Use two copies of [the blank template](predictions/prediction_template.csv). Save UTF-8 CSV with this exact header and one row per test ID. Example syntax below uses fictional IDs.
+
+```csv
+sample_id,predicted_label,raw_response
+sample_XXX,QPSK,QPSK
+sample_YYY,INVALID,"Maybe BPSK, maybe QPSK"
+```
+
+Keep the original decoded assistant text without echoed prompt or control tokens. Use a CSV writer for commas and line breaks. Trim surrounding whitespace and uppercase to derive the predicted label. Use `INVALID` for anything outside BPSK, QPSK and 16-QAM, including empty responses. Leave the raw field empty for an empty generation.
+
+The evaluator rejects malformed files, wholly blank templates, repeated IDs, missing IDs and non-test IDs. Row order is irrelevant. Invalid labels, invalid text or disagreement between the two fields count as errors. Every submitted test case contributes to accuracy. An invalid output is a false negative for its true class. The fourth prediction column records these responses separately. Macro scores average only the three real classes with undefined ratios set to zero.
+
+Run the synthetic check independently with `python scripts/evaluate_models.py --demo --run demo_01`. Its outputs go to `results/demo/demo_01/`. Never cite fixture scores as model results.
+
+After receiving both files, place `baseline.csv` and `finetuned.csv` in `predictions/` and run these commands.
+
+```text
+python scripts/validate_dataset.py
+python scripts/evaluate_models.py --baseline predictions/baseline.csv --finetuned predictions/finetuned.csv --run final_01
+```
+
+Use a new run name for every attempt. In `results/runs/final_01/` read `comparison.csv` and `by_snr.csv` and their PNG charts. Each model folder contains a text classification report, per-class CSV, confusion matrix CSV and PNG, all responses and reasons in JSONL, complete correct/incorrect CSV lists and galleries of up to six examples each. Compare errors by ID before interpreting improvements. A single test decision changes accuracy by 2.22 percentage points and a single SNR decision by 11.11 points. Treat small differences cautiously.
+
+Local prediction files, runs, environments and distribution ZIPs are excluded from Git. Review any real outputs before sharing them. See the [editable report](documentation/Person_1_Report.md) and [report PDF](documentation/Person_1_Report.pdf).
+
+### Rebuild the ZIP packages
+
+Run `python scripts/package_delivery.py` to validate the data and create both ZIPs under `dist/`. If those archives already exist, use `--output dist/rebuilt` with a new folder. The packager uses an explicit file list and checks every archived file against its source. Only the full project includes the evaluation pipeline, synthetic fixtures and report.
