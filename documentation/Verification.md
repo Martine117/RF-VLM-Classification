@@ -2,7 +2,7 @@
 
 **Decision on 27 December 2026.** The dataset is ready to submit and the evaluation software is ready to run. The evaluation and report still require real predictions, an error review and final results. The current package is a Person 1 handoff. The group must also demonstrate the working application.
 
-The controlling source is the professor’s *RF Signal Classification with a Fine-Tuned VLM* (`RF_VLM_Classification.pdf`, pp. 1–2, sections 1–8). The optimized division assigns dataset preparation and evaluation to Person 1. The percentages below are group assessment weights, not grades awarded. The original brief and role plans are external references and are excluded from the ZIPs.
+The [professor’s requirements](RF_VLM_Classification.pdf) (pp. 1–2, sections 1–8) define the scope and grading. The [optimized team plan](RF_VLM_Optimized_Work_Division.pdf) assigns dataset preparation and evaluation to Person 1. The percentages below are group assessment weights. They do not indicate grades awarded.
 
 ## Grading checklist
 

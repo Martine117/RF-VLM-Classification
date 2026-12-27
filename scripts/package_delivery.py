@@ -25,6 +25,9 @@ def package(name, mapping, output):
 
 
 def build(output):
+    output = output.resolve()
+    if output.is_relative_to(ROOT):
+        raise ValueError("Choose an archive directory outside the repository with --output")
     rows, summary = validate(ROOT)
     saved = json.loads((ROOT / "results/validation.json").read_text(encoding="utf-8"))
     if saved != json.loads(json.dumps(summary)):
@@ -40,6 +43,8 @@ def build(output):
         "examples/constellations.png", "tests/test_pipeline.py",
         "tests/fixtures/synthetic_baseline.csv", "tests/fixtures/synthetic_finetuned.csv",
         "documentation/Person_1_Report.md", "documentation/Person_1_Report.pdf",
+        "documentation/RF_VLM_Classification.pdf",
+        "documentation/RF_VLM_Optimized_Work_Division.pdf",
         "documentation/Person_2_Colab.md", "documentation/Person_2_Colab.ipynb",
         "documentation/Verification.md",
     ]
@@ -59,5 +64,6 @@ def build(output):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--output", type=Path, default=ROOT.parent / "RF-VLM-Exports",
+                        help="Destination outside the repository (default: ../RF-VLM-Exports)")
     build(parser.parse_args().output)

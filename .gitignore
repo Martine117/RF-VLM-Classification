@@ -222,9 +222,34 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Person 1 local builds, private model outputs and evaluation runs
+# Local archives, study materials and superseded planning draft
+*.zip
+*.bundle
+*Step_by_Step_Project_Explanation*.pdf
+/documentation/RF_VLM_Project_Work_Division.pdf
+
+# Local configuration and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets.json
+.secrets/
+.aws/
+.DS_Store
+Thumbs.db
+*.tmp
+~$*
+
+# Local builds, notebook exports and evaluation runs
 /.work/
-/predictions/*.csv
+/predictions/*
 !/predictions/prediction_template.csv
+baseline.csv
+finetuned.csv
 /results/runs/
 /results/demo/

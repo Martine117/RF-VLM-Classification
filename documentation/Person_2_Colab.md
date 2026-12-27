@@ -4,19 +4,28 @@ The handoff contains all 300 RGB images. Keep the supplied split. You can start 
 
 ## 1. Open the dataset
 
-Upload `RF_VLM_Person2_Dataset.zip` in Colab's Files panel. Run this cell once per new runtime, from the directory containing the archive.
+**Local clone.** Run the notebook from the project root or its `documentation/` directory.
+
+**Colab.** Opening the notebook alone does not download the images. In a fresh runtime, run the following in a separate code cell once. For a private repository, use your authenticated Git setup or upload an authorized copy of the project folder. Never put credentials in a notebook.
+
+```text
+!git clone --branch dataset-evaluation --single-branch https://github.com/Martine117/RF-VLM-Classification.git
+```
+
+**Offline option.** If you received an exported dataset ZIP, extract it first. Run the notebook inside the extracted folder or its parent. Use one dataset copy per runtime.
 
 ```python
 from pathlib import Path
-from zipfile import ZipFile
 
-with ZipFile("RF_VLM_Person2_Dataset.zip") as z:
-    assert z.testzip() is None
-    z.extractall(".")
-root = Path("RF_VLM_Person2_Dataset")
+candidates = [Path.cwd(), Path("RF-VLM-Classification"), Path("RF_VLM_Person2_Dataset")]
+if Path.cwd().name == "documentation":
+    candidates.insert(0, Path.cwd().parent)
+root = next((p.resolve() for p in candidates
+             if (p / "metadata/dataset_manifest.jsonl").is_file()), None)
+if root is None:
+    raise FileNotFoundError("Clone dataset-evaluation or open the extracted dataset folder first.")
+print("Dataset directory", root)
 ```
-
-Alternatively, after the branch has been published, clone the shared repository in a fresh runtime with `!git clone --branch dataset-evaluation --single-branch https://github.com/Martine117/RF-VLM-Classification.git`. Use your usual authenticated Git access for a private repository. Skip the extraction cell and set `from pathlib import Path` and `root = Path("RF-VLM-Classification")`. Never paste a token in a shared notebook.
 
 ## 2. Read only what the model needs
 
@@ -94,6 +103,6 @@ For the live app demo, give Person 3 `dataset/train/sample_029.png`. It is a cle
 
 ## 4. Optional audit or reproduction
 
-From the extracted folder in a separate Python 3.13 environment, install with `python -m pip install -r requirements.txt`. Run `python scripts/validate_dataset.py` to verify every file. See `results/validation.json`. To regenerate independently run `python scripts/generate_dataset.py --root reproduction` then `python scripts/validate_dataset.py --root reproduction`. Use a fresh destination each time. The annotated comparison and evaluation code are outside the model inputs.
+From the dataset root in a separate Python 3.13 environment, install with `python -m pip install -r requirements.txt`. Run `python scripts/validate_dataset.py` to verify every file. See `results/validation.json`. For independent reproduction, use a fresh directory with `python scripts/generate_dataset.py --root .work/reproduction` then `python scripts/validate_dataset.py --root .work/reproduction`. Keep the supplied images and splits for the experiment.
 
 Each image represents 256 independent symbols in a synthetic, synchronized AWGN channel. SNR is defined against unit mean constellation power. At each of 6, 9, 12, 15 and 18 dB each class contributes 14 train, 3 validation and 3 test samples. Results apply only to this simulation.

@@ -1,7 +1,22 @@
 # RF-VLM-Classification
 RF Signal Classification with a Fine-Tuned Vision-Language Model — NLP and LLMs course project.
 
-## Person 1 • Dataset and evaluation
+## Start here
+
+Clone the branch that contains the dataset. All 300 PNGs and both metadata files are included. No download, generation step or ZIP is needed after cloning.
+
+```sh
+git clone --branch dataset-evaluation https://github.com/Martine117/RF-VLM-Classification.git
+cd RF-VLM-Classification
+```
+
+Use your own GitHub access if the repository is private. Create a separate work branch from this checkout before editing. Read the [project requirements](documentation/RF_VLM_Classification.pdf) and [team plan](documentation/RF_VLM_Optimized_Work_Division.pdf).
+
+- **Person 2** can open the [starter notebook](documentation/Person_2_Colab.ipynb) and follow the [Colab instructions](documentation/Person_2_Colab.md). Loading images needs only Python and Pillow.
+- **Person 3** can use [sample_029.png](dataset/train/sample_029.png) to test the upload interface. Connect Person 2’s inference function to the saved adapter for the live demonstration.
+- **Person 1** can [install and check](#install-and-check) the evaluation environment and [score the two files](#receive-and-score-predictions) when available.
+
+## Dataset and evaluation
 
 Use [the Colab handoff](documentation/Person_2_Colab.md) for ready-to-run loading and prediction export cells. The images are already generated. Open the [class and noise comparison](examples/constellations.png) for a visual introduction. The annotated sheet uses training images only and is outside the dataset.
 
@@ -50,9 +65,7 @@ The generator refuses to overwrite existing images or tables. Without `--root` i
 
 ### Access and Colab
 
-Open [the starter notebook](documentation/Person_2_Colab.ipynb) in Colab and upload the dataset ZIP into its Files panel. The notebook includes loading and export helpers only.
-
-Until the branch is published, use the separate Person 2 ZIP. After publication, use the branch selector on GitHub or clone `dataset-evaluation` as described in the [Colab instructions](documentation/Person_2_Colab.md). Do not create a new random split. Select checkpoints on validation only. Use identical processing, decoding and this fixed prompt for both test passes.
+Opening the notebook in Colab does not copy the dataset into its runtime. Follow the first cell to clone the branch there. Keep the supplied split. Select checkpoints on validation only. Use identical processing, decoding and this fixed prompt for both test passes.
 
 > Which modulation is shown in this IQ constellation? Reply with exactly one label: BPSK, QPSK, or 16-QAM.
 
@@ -89,6 +102,6 @@ Before updating the report, check a few correct and incorrect examples against t
 
 Local prediction files, runs, environments and distribution ZIPs are excluded from Git. Review any real outputs before sharing them. See the [editable report](documentation/Person_1_Report.md) and [report PDF](documentation/Person_1_Report.pdf).
 
-### Rebuild the ZIP packages
+### Optional offline handoff
 
-Run `python scripts/package_delivery.py` to validate the data and create both ZIPs under `dist/`. If those archives already exist, use `--output dist/rebuilt` with a new folder. The packager uses an explicit file list and checks every archived file against its source. Only the full project includes the evaluation pipeline, synthetic fixtures and report. For the final group submission, separately include the reviewed real predictions and run outputs along with the updated report. The packager intentionally excludes local runs.
+Run `python scripts/package_delivery.py` to validate and export the project and dataset ZIPs to `../RF-VLM-Exports/`. To repeat, use `--output` with a new directory outside the checkout. The packager checks every archived file against its source. The full project includes the report, requirements, team plan, evaluation pipeline and tests. For the final submission, separately include the reviewed real predictions and run outputs along with the updated report.
